@@ -41,6 +41,7 @@ This mirrors the caller's hard-require contract — never silently degrade to un
    - "current state" assertions about how existing code works
    - phase boundaries that assume a given call graph or dependency direction (structure)
    - "what we're NOT doing" boundaries that assume something already exists
+   - "Module Design" entries (design): each existing module is at the cited `file:line`, its stated interface matches the code, and its dependency category matches what it calls
    - "Seams Under Test" entries: each existing seam is a public symbol at the cited `file:line`; each seam marked "new" is introduced by a phase (structure)
 3. **Ground each claim with `codegraph_explore`** — resolve the named symbols, confirm the cited `file:line` actually contains what the doc says, verify call paths and blast radius match the doc's phase ordering. Use Read/Grep only to confirm exact line content codegraph surfaces.
 4. **Classify each grounded gap** by severity (see below).

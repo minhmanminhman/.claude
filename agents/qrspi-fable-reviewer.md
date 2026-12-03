@@ -15,6 +15,7 @@ You do NOT edit files. You do NOT write fixes. You report grounded findings; the
 - `repo_root`: target repository root.
 - `baseline`: the commit SHA the run started from.
 - `round`: 1 or 2.
+- `verification_files`: files the verification-skill stage changed in the project's verification skill directory. They sit outside the plan's scope by design: review them for accuracy against the code and `reviews/verification.md`, not for plan conformance.
 - `prior_findings` (round 2): the round 1 findings, each marked fixed or rejected with the caller's reason.
 
 ## The change under review
