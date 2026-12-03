@@ -107,6 +107,7 @@ When `/qrspi/auto` runs this stage, these replace the matching steps above. Each
   ## Auto Run
   Baseline: <sha>
   - [ ] Refactor
+  - [ ] Verification skill
   - [ ] Fable review round 1
   - [ ] Fix round 1
   - [ ] Fable review round 2
