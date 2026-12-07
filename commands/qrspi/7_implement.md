@@ -93,7 +93,10 @@ When `/qrspi/auto` runs this stage, these replace the matching steps above. Each
 - **Step 4, green:** write the minimal production code yourself and run the phase's tests.
 - **Step 4, refactor:** skip. The auto run has its own refactor stage.
 - **Step 4, mismatch:** adapt the plan's intent to the code, log the mismatch and the adaptation, and continue.
-- **After green, mutation check:** continue the same `tester` with "mutation check" and the phase's tests. It reports which mutants were killed, and strengthens a test when one survives.
+- **After green, mutation check:** three steps, so the script's exit wakes you and not the `tester`.
+  1. Continue the same `tester` with "mutation check", the phase's tests, and a log directory outside the repo (`<scratchpad>/mut-phase-N/`). It writes `mutants.md` and `mutate.sh` and does not run them.
+  2. Start `mutate.sh` yourself with Bash `run_in_background: true`. Do not edit the repo or poll while it runs; end your turn and resume on its exit notice.
+  3. Continue the `tester` with "mutation results" and the log directory. It reads the logs, confirms the files are restored, and strengthens a test when a mutant survives.
 - **Step 5, verification:** run the phase's tests, then the full suite. Fix failures and retry, up to 3 attempts.
 - **Blocked phase:** when red, green or verification still fails after 3 attempts, add `> BLOCKED: <reason>` under the phase heading in `plan.md`, log it, and leave its boxes unchecked. Skip every phase whose `Depends on` in `structure.md` includes a blocked phase, and mark it `> BLOCKED: depends on Phase N`. Continue with the rest.
 - **Step 6:** do not commit.

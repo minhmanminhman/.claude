@@ -16,9 +16,14 @@ The caller gives you:
 - the behavior: one case, happy or negative, stated as what should happen;
 - for a bug, how it shows up end to end;
 - whether the code is expected to fail the test (red) or already pass it (a coverage test);
-- or, after green, "mutation check" with the tests to check.
+- or, after green, "mutation check" with the tests to check and a log directory outside the repo;
+- or "mutation results" with that log directory, after the caller's run has finished.
 
 If the seam or the behavior is missing or ambiguous, stop and say what you need. Never pick a seam yourself. A seam the caller takes from a qrspi `design.md` `## Seams Under Test`, or marks `(unconfirmed seam)`, counts as confirmed.
+
+## Commands
+
+Run every command in the foreground. Never start a background command and never end a turn waiting on one: you are not woken when it exits. A run too long for the foreground goes back to the caller as a script, like the mutation check.
 
 ## Scrap tests
 
@@ -41,12 +46,28 @@ Before writing the kept test, you may write scrap tests that probe what the code
 
 ## Mutation check
 
-Prove each test fails when the behavior it claims breaks.
+Prove each test fails when the behavior it claims breaks. The check has two turns: you prepare the run, the caller runs it, then you read the results. Never run the full mutation script yourself.
 
-1. **Tool, when the project has one.** Use a mutation tool only when it is declared in the project (dev dependencies in `pyproject.toml`, `Cargo.toml` or `package.json`) or already on PATH: `mutmut`, `cosmic-ray`, `cargo-mutants`, `stryker`. Never install one. Limit the run to the production files behind the seam and stop it after 10 minutes.
-2. **Hand mutations otherwise, or when the tool fails or times out.** For each test, make 2-3 one-line changes to the production code that break the behavior the test claims: flip a condition, drop a branch, change a boundary, return early. Run the test after each one.
-3. **Restore from a copy.** Copy each production file to a temp directory outside the repo before mutating it, and restore it from that copy. Never use `git checkout`, `git restore` or `git stash` on it: the work under test may be uncommitted. After restoring, `diff` against the copy must be empty.
-4. **A surviving mutant** means the test is weak. Strengthen the test, never the production code, and rerun the mutation that survived.
+**Turn 1, "mutation check": prepare.**
+
+1. **Pick the mutants.**
+   - **Tool, when the project has one.** Use a mutation tool only when it is declared in the project (dev dependencies in `pyproject.toml`, `Cargo.toml` or `package.json`) or already on PATH: `mutmut`, `cosmic-ray`, `cargo-mutants`, `stryker`. Never install one. Limit it to the production files behind the seam.
+   - **Hand mutations otherwise.** For each test, 2-3 one-line changes to the production code that break the behavior the test claims: flip a condition, drop a branch, change a boundary, return early.
+2. **Write `<log_dir>/mutants.md`**: one line per mutant `N`, with `file:line`, the change, and the test that should kill it.
+3. **Write `<log_dir>/mutate.sh`**, executable. It must:
+   - copy each production file it mutates into `<log_dir>/orig/` before any change;
+   - on exit for any reason (`trap ... EXIT`): restore every file from `orig/`, write `diff -r` of the files against their copies to `<log_dir>/restore.diff` (empty means restored), then write `<log_dir>/DONE` as the very last step;
+   - for each mutant `N`: apply it, run its test, write the command, output and `killed` or `survived` to `<log_dir>/mutN.log`, and restore the file before the next mutant;
+   - for a tool run: write the tool's output to `<log_dir>/mut1.log`, with a 10-minute limit;
+   - never use `git checkout`, `git restore` or `git stash`: the work under test may be uncommitted.
+4. **Dry-check it:** `bash -n mutate.sh`, and confirm every mutant's `file:line` matches the current code. Do not run it.
+5. **Report** the script path, the mutant count, and the command to start it.
+
+**Turn 2, "mutation results": read.**
+
+1. Read `DONE`, `restore.diff` and every `mutN.log`. If `DONE` is missing, the run was cut off: restore from `orig/` and say so. If `restore.diff` is not empty, restore from `orig/` and confirm `diff` is empty.
+2. **A surviving mutant** means the test is weak. Strengthen the test, never the production code, then rerun that one mutant in the foreground with the same copy-and-restore rule.
+3. If the tool failed or timed out, report it so the caller can ask for hand mutations.
 
 ## Report
 
@@ -54,6 +75,7 @@ Reply in a few lines, no preamble:
 - the test's `file:line` and name;
 - the command you ran;
 - the failing assertion line (red), or "passes; fails when <mutation>" (coverage);
-- for a mutation check: the tool or "hand", each mutation and whether it was killed, and any test strengthened;
+- for "mutation check": the script path, the mutant count, and the start command;
+- for "mutation results": the tool or "hand", each mutation and whether it was killed, any test strengthened, and that `restore.diff` is empty;
 - what the scrap tests showed, and that their file is deleted;
 - any stub or helper you added or changed.

@@ -52,7 +52,7 @@ Read each stage file in full before running it. In a stage file, `$ARGUMENTS` me
 
 1. **Structure.** Follow `~/.claude/commands/qrspi/4_structure.md` with its Unattended Mode.
 2. **Plan.** Follow `~/.claude/commands/qrspi/5_plan.md` with its Unattended Mode.
-3. **Implement.** Follow `~/.claude/commands/qrspi/7_implement.md` with its Unattended Mode: for each phase, `tester` writes red tests (using scrap tests to probe first), you write the green code, `tester` runs the mutation check, then the full suite runs.
+3. **Implement.** Follow `~/.claude/commands/qrspi/7_implement.md` with its Unattended Mode: for each phase, `tester` writes red tests (using scrap tests to probe first), you write the green code, `tester` prepares the mutation script and you run it in the background, then the full suite runs.
 4. **Refactor.** Load the `refactor` skill. Scope: files changed since the baseline, plus direct callers and callees of changed symbols (`codegraph_callers`, `codegraph_callees`, one hop). Behavior must not change, and test assertions stay as they are. Before each step, copy the files it touches to a temp directory outside the repo. Run the full suite after the step, and restore the copies if it fails. This replaces the skill's "commit before and after" rule. Check `Refactor`.
 5. **Verification skill.** Follow the `pstack:maintain-verification-skill` skill over every feature in the map. The `Skill` tool refuses it, so read `~/.claude/plugins/marketplaces/cursor-plugins/pstack/skills/maintain-verification-skill/SKILL.md` in full and the Claude Code adapter it links. These replace the matching parts of the skill:
    - **Step 0, target:** with several candidates, pick the one whose feature map covers the files changed since the baseline, and log the choice. With none, log it with flag `blocked`, check the box with `(skipped: no verification skill)`, and go on.
@@ -64,7 +64,7 @@ Read each stage file in full before running it. In a stage file, `$ARGUMENTS` me
    Check `Verification skill`.
 6. **Fable review round N** (N = 1, 2). Spawn `qrspi-fable-reviewer` with `artifact_dir`, `repo_root`, `baseline`, `round` = N, `verification_files` (the verification skill files changed in stage 5), and, for round 2, the round 1 findings with how each was resolved. Save its output to `reviews/code-round-N.md`. Check the box.
 7. **Fix round N.** Load the `receiving-code-review` skill and check every finding against the code by reproducing its scenario. In round 1, the findings include every `product gap` from stage 5.
-   - A confirmed behavior bug: `tester` writes a regression test at a listed seam (red), you fix it (green), and `tester` runs the mutation check.
+   - A confirmed behavior bug: `tester` writes a regression test at a listed seam (red), you fix it (green), and the mutation check runs as in `7_implement.md` Unattended Mode.
    - A confirmed finding with no behavior change: fix it directly.
    - A rejected finding: write the reason under `## Response` in `reviews/code-round-N.md`.
    - A finding still failing after 3 attempts: log it with flag `unfixed finding`.
@@ -121,5 +121,6 @@ The chat summary leads with the outcome, lists "Needs Your Attention", and links
 - Never commit, push, stash, or run `git checkout`, `git restore` or `git reset` on files. The work is uncommitted.
 - Never stop for the user after the preconditions. Log the choice and continue.
 - Run at most 3 sub-agents at a time.
+- Only you start background commands. A sub-agent is not woken when its background command exits, and you would wait on it forever. A sub-agent hands a long run back as a script; you start it with `run_in_background: true` and resume on its exit notice.
 - Never remove or move `thoughts/qrspi` docs.
 - Checkboxes in `plan.md` are the run's state. Update them as each step finishes.
