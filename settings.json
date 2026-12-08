@@ -130,7 +130,7 @@
     "mode": "hold"
   },
   "autoMemoryEnabled": false,
-  "theme": "dark-ansi",
+  "theme": "auto",
   "verbose": false,
   "agentPushNotifEnabled": true,
   "voiceEnabled": true
